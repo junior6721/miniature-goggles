@@ -253,10 +253,32 @@
   .notif-item:hover { background: var(--table-hover); }
 
     /* ── MOBILE ── */
+    .sidebar-close-btn {
+      display: none;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .sidebar-close-btn:hover { color: var(--text); }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 90;
+    }
+    .sidebar-overlay.show { display: block; }
+
     @media (max-width: 768px) {
       .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
       .sidebar.open { transform: translateX(0); }
       .main-content { margin-left: 0; }
+      .sidebar-close-btn { display: block; }
     }
   </style>
 </head>
@@ -264,9 +286,12 @@
 
   <!-- ══ SIDEBAR ══ -->
   <div class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <i class="bi bi-box-seam"></i> Inventix
-    </div>
+  <div class="sidebar-brand">
+    <i class="bi bi-box-seam"></i> Inventix
+    <button class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Fermer le menu">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
 
     <div class="sidebar-section">Principal</div>
     <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
@@ -370,14 +395,16 @@
       </div>
     </div>
   </div>
+  <!-- -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
 
   <!-- ══ MAIN ══ -->
   <div class="main-content">
   <div class="topbar">
     <div class="d-flex align-items-center gap-3">
-      <button class="btn btn-sm d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')" style="color:var(--text);">
-        <i class="bi bi-list" style="font-size:20px;"></i>
-      </button>
+    <button class="btn btn-sm d-md-none" onclick="openSidebar()" style="color:var(--text);">
+    <i class="bi bi-list" style="font-size:20px;"></i>
+  </button>
       <span class="topbar-title">@yield('title', 'Tableau de bord')</span>
     </div>
 
@@ -491,6 +518,17 @@
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
   </script>
+
+<script>
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('show');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('show');
+  }
+</script>
 
   @yield('scripts')
 
