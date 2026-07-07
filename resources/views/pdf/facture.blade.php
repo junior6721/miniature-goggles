@@ -101,11 +101,7 @@
     <table class="header-table">
         <tr>
             <td style="width:45%;">
-                @if($parametres->logo)
-                    <img src="{{ storage_path('app/public/' . $parametres->logo) }}"
-                         alt="Logo" class="logo-img">
-                @endif
-                <div class="nom-societe">{{ $parametres->nom_societe }}</div>
+            <div class="nom-societe">{{ $parametres->nom_societe }}</div>
             </td>
             <td class="right" style="width:55%;">
                 <div class="facture-title">Facture</div>
@@ -228,12 +224,7 @@
                     @endif
                 </td>
                 <td style="width:50%;">
-                    @if($parametres->cachet)
-                        <div style="text-align:right; margin-bottom:6px;">
-                            <img src="{{ storage_path('app/public/' . $parametres->cachet) }}"
-                                 style="max-height:65px; max-width:100px;">
-                        </div>
-                    @endif
+                {{-- Cachet temporairement désactivé (GD non disponible) --}}
                     <div class="merci">
                         Merci pour votre confiance.<br>
                         Nous sommes fiers de faire partie<br>
