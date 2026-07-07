@@ -23,29 +23,44 @@
     .logo-title { animation: pulse-logo 2.5s ease-in-out infinite; display: inline-block; }
     .logo-icon  { animation: pulse-icon 2.5s ease-in-out infinite; display: inline-block; }
 
-    /* ── FOND VIDÉO ── */
-    .video-bg {
+    /* ── FOND ANIMÉ (remplace la vidéo) ── */
+    .animated-bg {
         position: fixed;
         top: 0; left: 0;
         width: 100%; height: 100%;
-        z-index: 0;
         overflow: hidden;
+        background: #0a0a0f;
+        z-index: 0;
     }
-    .video-bg video {
-        min-width: 100%; min-height: 100%;
-        width: auto; height: auto;
+    .blob {
         position: absolute;
-        top: 50%; left: 50%;
-        transform: translate(-50%, -50%);
-        object-fit: cover;
+        border-radius: 50%;
+        filter: blur(80px);
+        opacity: 0.35;
+        animation: float 12s ease-in-out infinite;
     }
-    /* Overlay sombre sur la vidéo pour lisibilité */
-    .video-overlay {
-        position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: rgba(0, 0, 0, 0.65);
-        z-index: 1;
+    .blob1 {
+        width: 500px; height: 500px;
+        background: #1a73e8;
+        top: -100px; left: -100px;
+        animation-delay: 0s;
+    }
+    .blob2 {
+        width: 400px; height: 400px;
+        background: #4d9fff;
+        bottom: -100px; right: -50px;
+        animation-delay: 3s;
+    }
+    .blob3 {
+        width: 350px; height: 350px;
+        background: #7c3aed;
+        top: 40%; right: 15%;
+        animation-delay: 6s;
+    }
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        33% { transform: translate(40px, -30px) scale(1.1); }
+        66% { transform: translate(-30px, 20px) scale(0.95); }
     }
 
     /* ── PAGE ── */
@@ -56,7 +71,6 @@
         justify-content: center;
         font-family: 'Segoe UI', sans-serif;
         background: #0f0f0f;
-        overflow: hidden;
     }
 
     /* ── CARD ── */
@@ -126,22 +140,12 @@
 </head>
 <body>
 
-  <!-- ── VIDÉO ARRIÈRE-PLAN ── -->
-  <div class="video-bg">
-    <video autoplay muted loop playsinline>
-      <!--
-        Vidéo libre de droit depuis Pexels.
-        Si cette URL ne charge pas, remplacez-la par une vidéo locale :
-        <source src="{{ asset('videos/bg.mp4') }}" type="video/mp4">
-        et placez votre vidéo dans public/videos/bg.mp4
-      -->
-      <source src="https://videos.pexels.com/video-files/3945078/3945078-uhd_2560_1440_25fps.mp4" type="video/mp4">
-      <source src="https://videos.pexels.com/video-files/1918465/1918465-hd_1920_1080_30fps.mp4" type="video/mp4">
-    </video>
+  <!-- ── FOND ANIMÉ ── -->
+  <div class="animated-bg">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
   </div>
-
-  <!-- ── OVERLAY SOMBRE ── -->
-  <div class="video-overlay"></div>
 
   <!-- ── CARD DE CONNEXION ── -->
   <div class="login-card">
