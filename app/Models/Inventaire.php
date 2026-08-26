@@ -20,6 +20,6 @@ class Inventaire extends Model
 
     public function getNombreEcartsAttribute()
     {
-        return $this->lignes->filter(fn($l) => $l->ecart !== 0)->count();
+        return $this->lignes->filter(fn ($l) => $l->ecart !== 0)->count();
     }
 }

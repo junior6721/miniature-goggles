@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Commande;
-use App\Models\Produit;
-use App\Models\Fournisseur;
+use App\Http\Requests\StoreCommandeRequest;
+use App\Http\Requests\UpdateCommandeRequest;
 use App\Models\Client;
+use App\Models\Commande;
+use App\Models\Fournisseur;
+use App\Models\Mouvement;
+use App\Models\Produit;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class CommandeController extends Controller
 {
@@ -31,25 +34,14 @@ class CommandeController extends Controller
     public function create()
     {
         $fournisseurs = Fournisseur::where('actif', true)->orderBy('societe')->get();
-        $clients      = Client::where('actif', true)->orderBy('societe')->get();
-        $produits     = Produit::where('actif', true)->orderBy('nom')->get();
+        $clients = Client::where('actif', true)->orderBy('societe')->get();
+        $produits = Produit::where('actif', true)->orderBy('nom')->get();
 
         return view('commandes.create', compact('fournisseurs', 'clients', 'produits'));
     }
 
-    public function store(Request $request)
+    public function store(StoreCommandeRequest $request)
     {
-        $request->validate([
-            'type'                => 'required|in:fournisseur,client',
-            'fournisseur_id'      => 'required_if:type,fournisseur|nullable|exists:fournisseurs,id',
-            'client_id'           => 'required_if:type,client|nullable|exists:clients,id',
-            'date_commande'       => 'nullable|date',
-            'notes'               => 'nullable|string',
-            'produits'            => 'required|array|min:1',
-            'produits.*.id'       => 'required|exists:produits,id',
-            'produits.*.quantite' => 'required|integer|min:1',
-            'produits.*.prix'     => 'required|numeric|min:0',
-        ]);
 
         // ── Vérification stock pour commande CLIENT ──
         if ($request->type === 'client') {
@@ -60,27 +52,27 @@ class CommandeController extends Controller
                     $erreurs[] = "Stock insuffisant pour « {$produit->nom} » — disponible : {$produit->quantite_stock} {$produit->unite}, demandé : {$ligne['quantite']}";
                 }
             }
-            if (!empty($erreurs)) {
+            if (! empty($erreurs)) {
                 return back()->withErrors($erreurs)->withInput();
             }
         }
 
         $commande = DB::transaction(function () use ($request) {
             $commande = Commande::create([
-                'numero'         => $this->genererNumero($request->type),
-                'type'           => $request->type,
+                'numero' => $this->genererNumero($request->type),
+                'type' => $request->type,
                 'fournisseur_id' => $request->type === 'fournisseur' ? $request->fournisseur_id : null,
-                'client_id'      => $request->type === 'client' ? $request->client_id : null,
-                'statut'         => 'en_attente',
-                'date_commande'  => $request->date_commande ?? now(),
-                'notes'          => $request->notes,
-                'user_id'        => auth()->id(),
+                'client_id' => $request->type === 'client' ? $request->client_id : null,
+                'statut' => 'en_attente',
+                'date_commande' => $request->date_commande ?? now(),
+                'notes' => $request->notes,
+                'user_id' => auth()->id(),
             ]);
 
             foreach ($request->produits as $ligne) {
                 $commande->lignes()->create([
-                    'produit_id'    => $ligne['id'],
-                    'quantite'      => $ligne['quantite'],
+                    'produit_id' => $ligne['id'],
+                    'quantite' => $ligne['quantite'],
                     'prix_unitaire' => $ligne['prix'],
                 ]);
             }
@@ -95,6 +87,7 @@ class CommandeController extends Controller
     public function show(Commande $commande)
     {
         $commande->load(['lignes.produit', 'fournisseur', 'client', 'user', 'facture']);
+
         return view('commandes.show', compact('commande'));
     }
 
@@ -106,47 +99,35 @@ class CommandeController extends Controller
         }
 
         $commande->load('lignes.produit');
-        $produits     = Produit::with('categorie')->where('actif', true)->get();
+        $produits = Produit::with('categorie')->where('actif', true)->get();
         $fournisseurs = Fournisseur::where('actif', true)->orderBy('societe')->get();
-        $clients      = Client::where('actif', true)->orderBy('societe')->get();
+        $clients = Client::where('actif', true)->orderBy('societe')->get();
 
         return view('commandes.edit', compact('commande', 'produits', 'fournisseurs', 'clients'));
     }
 
-    public function update(Request $request, Commande $commande)
+    public function update(UpdateCommandeRequest $request, Commande $commande)
     {
         if ($commande->statut !== 'en_attente' || $commande->facture) {
             return redirect()->route('commandes.show', $commande)
                 ->with('error', 'Cette commande ne peut plus être modifiée.');
         }
 
-        $request->validate([
-            'type'                => 'required|in:fournisseur,client',
-            'fournisseur_id'      => 'required_if:type,fournisseur|nullable|exists:fournisseurs,id',
-            'client_id'           => 'required_if:type,client|nullable|exists:clients,id',
-            'date_commande'       => 'required|date',
-            'notes'               => 'nullable|string',
-            'produits'            => 'required|array|min:1',
-            'produits.*.id'       => 'required|exists:produits,id',
-            'produits.*.quantite' => 'required|integer|min:1',
-            'produits.*.prix'     => 'required|numeric|min:0',
-        ]);
-
         DB::transaction(function () use ($request, $commande) {
             $commande->update([
-                'type'           => $request->type,
+                'type' => $request->type,
                 'fournisseur_id' => $request->type === 'fournisseur' ? $request->fournisseur_id : null,
-                'client_id'      => $request->type === 'client' ? $request->client_id : null,
-                'date_commande'  => $request->date_commande,
-                'notes'          => $request->notes,
+                'client_id' => $request->type === 'client' ? $request->client_id : null,
+                'date_commande' => $request->date_commande,
+                'notes' => $request->notes,
             ]);
 
             $commande->lignes()->delete();
 
             foreach ($request->produits as $ligne) {
                 $commande->lignes()->create([
-                    'produit_id'    => $ligne['id'],
-                    'quantite'      => $ligne['quantite'],
+                    'produit_id' => $ligne['id'],
+                    'quantite' => $ligne['quantite'],
                     'prix_unitaire' => $ligne['prix'],
                 ]);
             }
@@ -160,7 +141,7 @@ class CommandeController extends Controller
     {
         $request->validate(['statut' => 'required|in:en_attente,confirmee,recue_livree,annulee']);
 
-        $ancienStatut  = $commande->statut;
+        $ancienStatut = $commande->statut;
         $nouveauStatut = $request->statut;
 
         // ── Vérification stock si commande CLIENT passe en Livrée ──
@@ -173,7 +154,7 @@ class CommandeController extends Controller
                     $erreurs[] = "Stock insuffisant pour « {$produit->nom} » — disponible : {$produit->quantite_stock} {$produit->unite}";
                 }
             }
-            if (!empty($erreurs)) {
+            if (! empty($erreurs)) {
                 return back()->withErrors($erreurs);
             }
         }
@@ -187,7 +168,9 @@ class CommandeController extends Controller
 
                 foreach ($commande->lignes as $ligne) {
                     $produit = Produit::lockForUpdate()->find($ligne->produit_id);
-                    if (!$produit) continue;
+                    if (! $produit) {
+                        continue;
+                    }
 
                     $stockAvant = $produit->quantite_stock;
 
@@ -201,17 +184,17 @@ class CommandeController extends Controller
 
                     $produit->update(['quantite_stock' => $stockApres]);
 
-                    \App\Models\Mouvement::create([
-                        'produit_id'     => $produit->id,
-                        'user_id'        => auth()->id(),
-                        'type'           => $type,
-                        'quantite'       => $ligne->quantite,
-                        'stock_avant'    => $stockAvant,
-                        'stock_apres'    => $stockApres,
-                        'motif'          => 'Commande ' . $commande->numero,
-                        'reference_doc'  => $commande->numero,
+                    Mouvement::create([
+                        'produit_id' => $produit->id,
+                        'user_id' => auth()->id(),
+                        'type' => $type,
+                        'quantite' => $ligne->quantite,
+                        'stock_avant' => $stockAvant,
+                        'stock_apres' => $stockApres,
+                        'motif' => 'Commande '.$commande->numero,
+                        'reference_doc' => $commande->numero,
                         'fournisseur_id' => $commande->type === 'fournisseur' ? $commande->fournisseur_id : null,
-                        'client_id'      => $commande->type === 'client' ? $commande->client_id : null,
+                        'client_id' => $commande->type === 'client' ? $commande->client_id : null,
                     ]);
                 }
             }
@@ -227,6 +210,7 @@ class CommandeController extends Controller
     public function destroy(Commande $commande)
     {
         $commande->delete();
+
         return redirect()->route('commandes.index')->with('success', 'Commande supprimée !');
     }
 
@@ -234,15 +218,16 @@ class CommandeController extends Controller
     {
         $commande->load(['fournisseur', 'client', 'lignes.produit']);
         $pdf = Pdf::loadView('pdf.commande', compact('commande'))->setPaper('a4', 'portrait');
-        return $pdf->download('commande-' . $commande->numero . '.pdf');
+
+        return $pdf->download('commande-'.$commande->numero.'.pdf');
     }
 
     private function genererNumero(string $type): string
     {
         $prefixe = $type === 'fournisseur' ? 'CMD-F' : 'CMD-C';
-        $annee   = now()->year;
+        $annee = now()->year;
 
-        $dernier  = Commande::where('type', $type)->whereYear('created_at', $annee)->count();
+        $dernier = Commande::where('type', $type)->whereYear('created_at', $annee)->count();
         $prochain = $dernier + 1;
 
         return sprintf('%s-%d-%04d', $prefixe, $annee, $prochain);

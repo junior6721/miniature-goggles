@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreClientRequest;
+use App\Http\Requests\UpdateClientRequest;
 use App\Models\Client;
 use Illuminate\Http\Request;
 
@@ -10,6 +12,7 @@ class ClientController extends Controller
     public function index()
     {
         $clients = Client::latest()->paginate(10);
+
         return view('clients.index', compact('clients'));
     }
 
@@ -18,24 +21,11 @@ class ClientController extends Controller
         return view('clients.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreClientRequest $request)
     {
-        $request->validate([
-            'societe'   => 'nullable|string|max:255',
-            'contact'   => 'required_without:societe|nullable|string|max:255',
-            'telephone' => 'nullable|string|max:50',
-            'email'     => 'nullable|email|max:255',
-            'adresse'   => 'nullable|string',
-        ]);
-
-        Client::create([
-            'societe'   => $request->societe,
-            'contact'   => $request->contact,
-            'telephone' => $request->telephone,
-            'email'     => $request->email,
-            'adresse'   => $request->adresse,
-            'actif'     => $request->has('actif'),
-        ]);
+        $data = $request->validated();
+        $data['actif'] = $request->boolean('actif');
+        Client::create($data);
 
         return redirect()->route('clients.index')->with('success', 'Client ajouté !');
     }
@@ -45,24 +35,11 @@ class ClientController extends Controller
         return view('clients.edit', compact('client'));
     }
 
-    public function update(Request $request, Client $client)
+    public function update(UpdateClientRequest $request, Client $client)
     {
-        $request->validate([
-            'societe'   => 'nullable|string|max:255',
-            'contact'   => 'required_without:societe|nullable|string|max:255',
-            'telephone' => 'nullable|string|max:50',
-            'email'     => 'nullable|email|max:255',
-            'adresse'   => 'nullable|string',
-        ]);
-
-        $client->update([
-            'societe'   => $request->societe,
-            'contact'   => $request->contact,
-            'telephone' => $request->telephone,
-            'email'     => $request->email,
-            'adresse'   => $request->adresse,
-            'actif'     => $request->has('actif'),
-        ]);
+        $data = $request->validated();
+        $data['actif'] = $request->boolean('actif');
+        $client->update($data);
 
         return redirect()->route('clients.index')->with('success', 'Client mis à jour !');
     }
@@ -70,6 +47,7 @@ class ClientController extends Controller
     public function destroy(Client $client)
     {
         $client->delete();
+
         return redirect()->route('clients.index')->with('success', 'Client supprimé !');
     }
 }

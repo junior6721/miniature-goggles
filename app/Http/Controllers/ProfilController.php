@@ -6,15 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
-class ProfilController extends Controller {
-
+class ProfilController extends Controller
+{
     // Afficher la page profil
-    public function index() {
-        $user        = auth()->user();
-        $mouvements  = $user->mouvements()->with('produit')->latest()->take(5)->get();
+    public function index()
+    {
+        $user = auth()->user();
+        $mouvements = $user->mouvements()->with('produit')->latest()->take(5)->get();
         $total_mouvements = $user->mouvements()->count();
-        $total_entrees    = $user->mouvements()->where('type', 'entree')->count();
-        $total_sorties    = $user->mouvements()->where('type', 'sortie')->count();
+        $total_entrees = $user->mouvements()->where('type', 'entree')->count();
+        $total_sorties = $user->mouvements()->where('type', 'sortie')->count();
 
         return view('profil.index', compact(
             'user', 'mouvements',
@@ -23,16 +24,17 @@ class ProfilController extends Controller {
     }
 
     // Mettre à jour les infos
-    public function updateInfo(Request $request) {
+    public function updateInfo(Request $request)
+    {
         $user = auth()->user();
 
         $request->validate([
-            'name'  => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,'.$user->id,
         ]);
 
         $user->update([
-            'name'  => $request->name,
+            'name' => $request->name,
             'email' => $request->email,
         ]);
 
@@ -40,15 +42,16 @@ class ProfilController extends Controller {
     }
 
     // Changer le mot de passe
-    public function updatePassword(Request $request) {
+    public function updatePassword(Request $request)
+    {
         $request->validate([
-            'current_password'  => 'required',
-            'password'          => ['required', 'confirmed', Password::min(6)],
+            'current_password' => 'required',
+            'password' => ['required', 'confirmed', Password::min(6)],
         ]);
 
         $user = auth()->user();
 
-        if (!Hash::check($request->current_password, $user->password)) {
+        if (! Hash::check($request->current_password, $user->password)) {
             return back()->withErrors(['current_password' => 'Mot de passe actuel incorrect.'])->with('tab', 'password');
         }
 

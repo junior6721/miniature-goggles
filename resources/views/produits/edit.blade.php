@@ -62,6 +62,19 @@
               <label class="form-label">Prix de vente (FCFA) *</label>
               <input type="number" name="prix_vente" class="form-control" value="{{ old('prix_vente', $produit->prix_vente ?? '') }}" step="0.01" min="0" required/>
             </div>
+            <div class="col-md-3">
+              <label class="form-label">Régime TVA</label>
+              <select name="tax_group" class="form-select">
+                <option value="A" {{ old('tax_group', $produit->tax_group ?? 'B') == 'A' ? 'selected' : '' }}>A - Exonéré (0%)</option>
+                <option value="B" {{ old('tax_group', $produit->tax_group ?? 'B') == 'B' ? 'selected' : '' }}>B - Taxable (18%)</option>
+                <option value="C" {{ old('tax_group', $produit->tax_group ?? 'B') == 'C' ? 'selected' : '' }}>C - Taux réduit (9%)</option>
+                <option value="D" {{ old('tax_group', $produit->tax_group ?? 'B') == 'D' ? 'selected' : '' }}>D - Autre</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Taux TVA (%)</label>
+              <input type="number" name="taux_tva" class="form-control" value="{{ old('taux_tva', $produit->taux_tva ?? 18) }}" step="0.01" min="0" max="100"/>
+            </div>
             @if(!isset($produit))
             <div class="col-md-6">
               <label class="form-label">Stock initial</label>

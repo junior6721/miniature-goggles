@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Commande extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'numero', 'type', 'fournisseur_id', 'client_id',
         'statut', 'date_commande', 'notes', 'user_id',
@@ -57,11 +59,11 @@ class Commande extends Model
     public function getStatutLabelAttribute()
     {
         return match ($this->statut) {
-            'en_attente'   => 'En attente',
-            'confirmee'    => 'Confirmée',
+            'en_attente' => 'En attente',
+            'confirmee' => 'Confirmée',
             'recue_livree' => $this->type === 'fournisseur' ? 'Reçue' : 'Livrée',
-            'annulee'      => 'Annulée',
-            default        => $this->statut,
+            'annulee' => 'Annulée',
+            default => $this->statut,
         };
     }
 

@@ -6,7 +6,6 @@ use App\Models\Mouvement;
 use App\Models\Produit;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 class RapportController extends Controller
 {
@@ -18,7 +17,7 @@ class RapportController extends Controller
     private function calculerStatsMois()
     {
         $debutMois = Carbon::now()->startOfMonth();
-        $finMois   = Carbon::now()->endOfMonth();
+        $finMois = Carbon::now()->endOfMonth();
 
         // Mouvements du mois en cours uniquement
         $mouvementsMois = Mouvement::whereBetween('created_at', [$debutMois, $finMois])->get();
@@ -36,15 +35,15 @@ class RapportController extends Controller
         $quantiteTotaleStock = $produits->sum('quantite');
 
         return [
-            'mois'                  => $debutMois->locale('fr')->isoFormat('MMMM YYYY'),
-            'debutMois'             => $debutMois,
-            'finMois'               => $finMois,
-            'totalEntrees'          => $totalEntrees,
-            'totalSorties'          => $totalSorties,
-            'nombreMouvements'      => $nombreMouvements,
-            'valeurStock'           => $valeurStock,
-            'quantiteTotaleStock'   => $quantiteTotaleStock,
-            'nombreProduits'        => $produits->count(),
+            'mois' => $debutMois->locale('fr')->isoFormat('MMMM YYYY'),
+            'debutMois' => $debutMois,
+            'finMois' => $finMois,
+            'totalEntrees' => $totalEntrees,
+            'totalSorties' => $totalSorties,
+            'nombreMouvements' => $nombreMouvements,
+            'valeurStock' => $valeurStock,
+            'quantiteTotaleStock' => $quantiteTotaleStock,
+            'nombreProduits' => $produits->count(),
         ];
     }
 
@@ -68,7 +67,7 @@ class RapportController extends Controller
         $pdf = Pdf::loadView('pdf.rapport', compact('stats'))
             ->setPaper('a4', 'portrait');
 
-        $nomFichier = 'rapport-mensuel-' . Carbon::now()->format('Y-m') . '.pdf';
+        $nomFichier = 'rapport-mensuel-'.Carbon::now()->format('Y-m').'.pdf';
 
         return $pdf->download($nomFichier);
     }

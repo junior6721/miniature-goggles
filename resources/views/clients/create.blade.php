@@ -30,6 +30,11 @@
                 </div>
         
                 <div class="col-md-6">
+                    <label class="form-label">IFU / NIF</label>
+                    <input type="text" name="ifu" class="form-control" value="{{ old('ifu') }}" placeholder="Numéro IFU du client (B2B)"/>
+                </div>
+
+                <div class="col-md-6">
                     <label class="form-label">Nom du contact / Particulier</label>
                     <input type="text" name="contact" class="form-control" value="{{ old('contact') }}">
                 </div>

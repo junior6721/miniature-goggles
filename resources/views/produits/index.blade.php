@@ -28,7 +28,7 @@
         <a href="{{ route('produits.index') }}" class="btn btn-outline-secondary"><i class="bi bi-x"></i></a>
         <a href="{{ route('pdf.stock') }}" class="btn btn-danger" target="_blank" title="Exporter PDF"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
         @if(auth()->user()->isAdmin())
-        <a href="{{ route('produits.create') }}" class="btn btn-success"><i class="bi bi-plus"></i></a>
+        <a href="{{ route('produits.create') }}" class="btn btn-success"><i class="bi bi-plus"></i> Ajouter</a>
         @endif
       </div>
     </form>

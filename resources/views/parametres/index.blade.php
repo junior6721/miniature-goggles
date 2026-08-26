@@ -33,6 +33,12 @@
                             <input type="text" name="nom_societe" class="form-control"
                                    value="{{ old('nom_societe', $parametre->nom_societe) }}" required>
                         </div>
+                        <div class="col-12">
+                            <label class="form-label">Slogan / Accroche</label>
+                            <input type="text" name="slogan" class="form-control"
+                                   value="{{ old('slogan', $parametre->slogan) }}"
+                                   placeholder="Ex: Gestion intelligente des stocks">
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label">Téléphone</label>
                             <input type="text" name="telephone" class="form-control"
@@ -61,6 +67,12 @@
                             <label class="form-label">Adresse</label>
                             <textarea name="adresse" class="form-control" rows="2"
                                       placeholder="Rue, Quartier, Ville, Pays">{{ old('adresse', $parametre->adresse) }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Compte Bancaire</label>
+                            <input type="text" name="compte_bancaire" class="form-control"
+                                   value="{{ old('compte_bancaire', $parametre->compte_bancaire) }}"
+                                   placeholder="Ex: BJ660 01001 123456789012 55">
                         </div>
                     </div>
                 </div>

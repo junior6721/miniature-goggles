@@ -2,103 +2,153 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\CertifyFactureJob;
+use App\Http\Requests\StorePaiementRequest;
+use App\Models\Commande;
 use App\Models\Facture;
 use App\Models\Paiement;
-use App\Models\Commande;
-use Illuminate\Http\Request;
+use App\Models\Parametre;
+use App\Services\QRCodeService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 
 class FactureController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Facture::with(['commande.fournisseur', 'commande.client', 'paiements']);
+        $query = Facture::with(['commande.fournisseur', 'commande.client', 'paiements', 'certification']);
 
-        $factures = $query->latest()->paginate(15);
-
-        // Filtre par statut de paiement (calculé, donc filtré après récupération)
-        if ($request->statut) {
-            $factures = $factures->filter(function ($facture) use ($request) {
-                return $facture->statut_paiement === $request->statut;
-            });
+        if ($request->statut_fiscal) {
+            $query->where('statut_fiscal', $request->statut_fiscal);
         }
+
+        $factures = $query->latest()->get();
+
+        if ($request->statut) {
+            $factures = $factures->filter(fn ($f) => $f->statut_paiement === $request->statut);
+        }
+
+        $page = $request->get('page', 1);
+        $perPage = 15;
+        $factures = new \Illuminate\Pagination\LengthAwarePaginator(
+            $factures->forPage($page, $perPage),
+            $factures->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('factures.index', compact('factures'));
     }
 
     /**
-     * Génère une facture à partir d'une commande "Reçue/Livrée"
+     * Genere une facture a partir d'une commande "Recue/Livree"
      */
     public function generer(Commande $commande)
     {
         if ($commande->statut !== 'recue_livree') {
-            return redirect()->back()->with('error', 'Seule une commande Reçue/Livrée peut être facturée.');
+            return redirect()->back()->with('error', 'Seule une commande Recue/Livree peut etre facturee.');
         }
 
         if ($commande->facture()->exists()) {
             return redirect()->route('factures.show', $commande->facture)
-                ->with('error', 'Cette commande a déjà une facture.');
+                ->with('error', 'Cette commande a deja une facture.');
         }
 
         $facture = Facture::create([
-            'numero'        => $this->genererNumero(),
-            'commande_id'   => $commande->id,
+            'numero' => $this->genererNumero(),
+            'commande_id' => $commande->id,
             'montant_total' => $commande->total,
-            'date_facture'  => now(),
-            'user_id'       => auth()->id(),
+            'date_facture' => now(),
+            'user_id' => auth()->id(),
+            'statut_fiscal' => 'brouillon',
+            'client_ifu' => $commande->client?->ifu,
         ]);
 
-        return redirect()->route('factures.show', $facture)->with('success', 'Facture générée avec succès !');
+        $facture->calculerTotaux();
+
+        return redirect()->route('factures.show', $facture)->with('success', 'Facture generee avec succes !');
     }
 
     public function show(Facture $facture)
     {
-        $facture->load(['commande.fournisseur', 'commande.client', 'commande.lignes.produit', 'paiements.user']);
+        $facture->load([
+            'commande.fournisseur', 'commande.client',
+            'commande.lignes.produit', 'paiements.user',
+            'certification',
+        ]);
+
         return view('factures.show', compact('facture'));
     }
 
-    public function ajouterPaiement(Request $request, Facture $facture)
+    /**
+     * Soumet la facture a l'API e-MECeF pour certification fiscale
+     */
+    public function certifier(Facture $facture)
     {
-        $request->validate([
-            'montant'       => 'required|numeric|min:0.01|max:' . $facture->reste_a_payer,
-            'date_paiement' => 'required|date',
-            'mode_paiement' => 'required|in:especes,virement,cheque,mobile_money,autre',
-            'notes'         => 'nullable|string',
-        ], [
-            'montant.max' => 'Le montant ne peut pas dépasser le reste à payer (:max).',
-        ]);
+        if ($facture->statut_fiscal === 'certifiee') {
+            return redirect()->back()->with('error', 'Cette facture est deja certifiee.');
+        }
 
+        $facture->update(['statut_fiscal' => 'en_attente']);
+
+        CertifyFactureJob::dispatch($facture);
+
+        return redirect()->route('factures.show', $facture)
+            ->with('success', 'Facture soumise pour certification. Le traitement est en cours.');
+    }
+
+    public function ajouterPaiement(StorePaiementRequest $request, Facture $facture)
+    {
         Paiement::create([
-            'facture_id'    => $facture->id,
-            'montant'       => $request->montant,
-            'date_paiement' => $request->date_paiement,
-            'mode_paiement' => $request->mode_paiement,
-            'notes'         => $request->notes,
-            'user_id'       => auth()->id(),
+            'facture_id' => $facture->id,
+            'montant' => $request->validated('montant'),
+            'date_paiement' => $request->validated('date_paiement'),
+            'mode_paiement' => $request->validated('mode_paiement'),
+            'notes' => $request->validated('notes'),
+            'user_id' => auth()->id(),
         ]);
 
-        return redirect()->back()->with('success', 'Paiement enregistré !');
+        return redirect()->back()->with('success', 'Paiement enregistre !');
     }
 
     public function supprimerPaiement(Paiement $paiement)
     {
         $facture = $paiement->facture;
         $paiement->delete();
-        return redirect()->route('factures.show', $facture)->with('success', 'Paiement supprimé !');
+
+        return redirect()->route('factures.show', $facture)->with('success', 'Paiement supprime !');
     }
 
     public function pdf(Facture $facture)
     {
-        $facture->load(['commande.fournisseur', 'commande.client', 'commande.lignes.produit', 'paiements']);
+        $facture->load([
+            'commande.fournisseur', 'commande.client',
+            'commande.lignes.produit', 'paiements',
+            'certification',
+        ]);
 
-        $pdf = Pdf::loadView('pdf.facture', compact('facture'))->setPaper('a4', 'portrait');
+        $parametres = Parametre::instance();
 
-        return $pdf->download('facture-' . $facture->numero . '.pdf');
+        $qrCodeData = $this->genererQrCode("FACTURE:{$facture->numero}|MONTANT:{$facture->total_ttc}|DATE:{$facture->date_facture->format('Y-m-d')}");
+
+        $pdf = Pdf::loadView('pdf.facture', compact('facture', 'parametres', 'qrCodeData'))->setPaper('a4', 'portrait');
+
+        return $pdf->download('facture-'.$facture->numero.'.pdf');
+    }
+
+    private function genererQrCode(string $contenu): string
+    {
+        try {
+            return (new QRCodeService())->generate($contenu);
+        } catch (\Exception $e) {
+            return '';
+        }
     }
 
     private function genererNumero(): string
     {
-        $annee   = now()->year;
+        $annee = now()->year;
         $dernier = Facture::whereYear('created_at', $annee)->count();
         $prochain = $dernier + 1;
 

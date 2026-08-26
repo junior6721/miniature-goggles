@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMouvementRequest;
+use App\Models\Client;
+use App\Models\Fournisseur;
 use App\Models\Mouvement;
 use App\Models\Produit;
 use Illuminate\Http\Request;
@@ -27,39 +30,31 @@ class MouvementController extends Controller
         }
 
         $mouvements = $query->latest()->paginate(20);
-        $produits   = Produit::where('actif', true)->get();
+        $produits = Produit::where('actif', true)->get();
 
         return view('mouvements.index', compact('mouvements', 'produits'));
     }
 
     public function create()
     {
-        $produits     = Produit::with('categorie')->where('actif', true)->get();
-        $fournisseurs = \App\Models\Fournisseur::where('actif', true)->orderBy('societe')->get();
-        $clients      = \App\Models\Client::where('actif', true)->orderBy('societe')->get();
+        $produits = Produit::with('categorie')->where('actif', true)->get();
+        $fournisseurs = Fournisseur::where('actif', true)->orderBy('societe')->get();
+        $clients = Client::where('actif', true)->orderBy('societe')->get();
 
         return view('mouvements.create', compact('produits', 'fournisseurs', 'clients'));
     }
 
-    public function store(Request $request)
+    public function store(StoreMouvementRequest $request)
     {
-        $request->validate([
-            'produit_id'     => 'required|exists:produits,id',
-            'type'           => 'required|in:entree,sortie',
-            'quantite'       => 'required|integer|min:1',
-            'motif'          => 'nullable|string|max:255',
-            'reference_doc'  => 'nullable|string|max:100',
-            'fournisseur_id' => 'nullable|exists:fournisseurs,id',
-            'client_id'      => 'nullable|exists:clients,id',
-        ]);
 
-        DB::transaction(function () use ($request) {
-            $produit     = Produit::lockForUpdate()->findOrFail($request->produit_id);
-            $stock_avant = $produit->quantite_stock;
+        try {
+            DB::transaction(function () use ($request) {
+                $produit = Produit::lockForUpdate()->findOrFail($request->produit_id);
+                $stock_avant = $produit->quantite_stock;
 
-            if ($request->type === 'sortie' && $stock_avant < $request->quantite) {
-                throw new \Exception('Stock insuffisant. Disponible : ' . $stock_avant);
-            }
+                if ($request->type === 'sortie' && $stock_avant < $request->quantite) {
+                    throw new \Exception('Stock insuffisant. Disponible : '.$stock_avant);
+                }
 
             $stock_apres = $request->type === 'entree'
                 ? $stock_avant + $request->quantite
@@ -68,18 +63,21 @@ class MouvementController extends Controller
             $produit->update(['quantite_stock' => $stock_apres]);
 
             Mouvement::create([
-                'produit_id'     => $produit->id,
-                'user_id'        => auth()->id(),
-                'type'           => $request->type,
-                'quantite'       => $request->quantite,
-                'stock_avant'    => $stock_avant,
-                'stock_apres'    => $stock_apres,
-                'motif'          => $request->motif,
-                'reference_doc'  => $request->reference_doc,
+                'produit_id' => $produit->id,
+                'user_id' => auth()->id(),
+                'type' => $request->type,
+                'quantite' => $request->quantite,
+                'stock_avant' => $stock_avant,
+                'stock_apres' => $stock_apres,
+                'motif' => $request->motif,
+                'reference_doc' => $request->reference_doc,
                 'fournisseur_id' => $request->type === 'entree' ? $request->fournisseur_id : null,
-                'client_id'      => $request->type === 'sortie' ? $request->client_id : null,
+                'client_id' => $request->type === 'sortie' ? $request->client_id : null,
             ]);
-        });
+            });
+        } catch (\Exception $e) {
+            return back()->withErrors(['stock' => $e->getMessage()])->withInput();
+        }
 
         return redirect()->route('mouvements.index')->with('success', 'Mouvement enregistré avec succès !');
     }
@@ -87,7 +85,7 @@ class MouvementController extends Controller
     public function destroy(Mouvement $mouvement)
     {
         $mouvement->delete();
-    
+
         return redirect()->route('mouvements.index')
             ->with('success', 'Mouvement supprimé de l\'historique.');
     }

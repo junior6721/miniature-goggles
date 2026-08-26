@@ -23,6 +23,7 @@ class InventaireLigne extends Model
         if (is_null($this->quantite_comptee)) {
             return 0;
         }
+
         return $this->quantite_comptee - $this->quantite_systeme;
     }
 }

@@ -463,12 +463,6 @@
       </div>
       <!-- ── FIN CLOCHE ── -->
 
-      @if(auth()->user()->isAdmin())
-      <a href="{{ route('produits.create') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus"></i> Ajouter
-      </a>
-      @endif
-
     </div>
   </div>
 

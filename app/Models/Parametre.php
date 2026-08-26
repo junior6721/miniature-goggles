@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class Parametre extends Model
 {
     protected $fillable = [
-        'nom_societe', 'adresse', 'telephone',
-        'email', 'ifu', 'site_web', 'logo', 'cachet',
+        'nom_societe', 'slogan', 'adresse', 'telephone',
+        'email', 'ifu', 'compte_bancaire', 'site_web', 'logo', 'cachet',
     ];
 
     // Récupère toujours la première (et unique) ligne

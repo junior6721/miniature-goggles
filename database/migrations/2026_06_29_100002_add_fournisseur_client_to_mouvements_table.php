@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::table('mouvements', function (Blueprint $table) {
             $table->foreignId('fournisseur_id')->nullable()->after('produit_id')
-                  ->constrained('fournisseurs')->nullOnDelete();
+                ->constrained('fournisseurs')->nullOnDelete();
             $table->foreignId('client_id')->nullable()->after('fournisseur_id')
-                  ->constrained('clients')->nullOnDelete();
+                ->constrained('clients')->nullOnDelete();
         });
     }
 
